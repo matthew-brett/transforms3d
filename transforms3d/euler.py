@@ -157,8 +157,16 @@ _AXES2TUPLE = {
 
 _TUPLE2AXES = dict((v, k) for k, v in _AXES2TUPLE.items())
 
-# For testing whether a number is close to zero
-_EPS4 = np.finfo(float).eps * 4.0
+# Threshold below which mat2euler treats a rotation as being at gimbal
+# lock and uses the singular branch (third angle set to zero).  In the
+# regular branch the first and third angles come from atan2 of matrix
+# entries of magnitude ~cy (or ~sy for repeated axes), which carry
+# absolute rounding error of order eps, so the reconstructed matrix
+# has error of order eps / cy.  The singular branch instead has error
+# of order cy.  The two balance at cy ~ sqrt(eps); using a threshold
+# of that size keeps the worst-case reconstruction error near
+# sqrt(eps) instead of letting it grow without bound as cy -> 0.
+_GIMBAL_THRESH = math.sqrt(np.finfo(float).eps)
 
 
 def euler2mat(ai, aj, ak, axes='sxyz'):
@@ -277,7 +285,7 @@ def mat2euler(mat, axes='sxyz'):
     M = np.array(mat, dtype=np.float64, copy=False)[:3, :3]
     if repetition:
         sy = math.sqrt(M[i, j]*M[i, j] + M[i, k]*M[i, k])
-        if sy > _EPS4:
+        if sy > _GIMBAL_THRESH:
             ax = math.atan2( M[i, j],  M[i, k])
             ay = math.atan2( sy,       M[i, i])
             az = math.atan2( M[j, i], -M[k, i])
@@ -287,7 +295,7 @@ def mat2euler(mat, axes='sxyz'):
             az = 0.0
     else:
         cy = math.sqrt(M[i, i]*M[i, i] + M[j, i]*M[j, i])
-        if cy > _EPS4:
+        if cy > _GIMBAL_THRESH:
             ax = math.atan2( M[k, j],  M[k, k])
             ay = math.atan2(-M[k, i],  cy)
             az = math.atan2( M[j, i],  M[i, i])

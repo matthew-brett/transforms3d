@@ -95,3 +95,41 @@ def test_euler2quat_inplace():
     np.testing.assert_allclose(angle, 1.0)
     euler2quat(0, 0, angle)
     np.testing.assert_allclose(angle, 1.0)
+
+
+def test_quat2euler_near_gimbal_lock():
+    # https://github.com/matthew-brett/transforms3d/issues/78
+    # A quaternion whose pitch is within ~1e-12 of pi/2 used to give
+    # angles rebuilding a rotation that differed by ~1e-4, because
+    # mat2euler took the regular branch and read the first/third
+    # angles from matrix entries of magnitude ~1e-12 carrying
+    # rounding error of order eps.
+    from transforms3d.quaternions import quat2mat
+    q = np.array([float.fromhex(h) for h in
+                  ['-0x1.1d23f677ada8cp-2', '-0x1.4cc8e9025ee6bp-1',
+                   '0x1.1d23f677b0680p-2', '-0x1.4cc8e9025dd8ap-1']])
+    angles = quat2euler(q, 'sxyz')
+    rebuilt = euler2mat(*angles, 'sxyz')
+    assert np.abs(rebuilt - quat2mat(q)).max() < 1e-7
+
+
+def test_mat2euler_near_gimbal_lock_all_axes():
+    # For every axis convention, rotations with the middle angle
+    # within 1e-13..1e-6 of the singular value should rebuild to
+    # within about sqrt(eps), via both quat2euler and mat2euler on
+    # the quaternion-derived matrix.
+    from transforms3d.quaternions import quat2mat
+    rng = np.random.default_rng(42)
+    for axes, (_, _, repetition, _) in euler._AXES2TUPLE.items():
+        for _ in range(50):
+            ai, ak = rng.uniform(-np.pi, np.pi, 2)
+            delta = 10 ** rng.uniform(-13, -6) * rng.choice([-1, 1])
+            if repetition:
+                aj = rng.choice([0.0, np.pi]) + delta
+            else:
+                aj = rng.choice([-1, 1]) * np.pi / 2 + delta
+            q = euler2quat(ai, aj, ak, axes)
+            mat = quat2mat(q)
+            for angles in (quat2euler(q, axes), mat2euler(mat, axes)):
+                rebuilt = euler2mat(*angles, axes)
+                assert np.abs(rebuilt - mat).max() < 1e-7, axes
