@@ -10,7 +10,8 @@ import transforms3d.zooms as tzs
 import transforms3d.shears as tss
 from transforms3d.utils import vector_norm, random_unit_vector
 
-from numpy.testing import assert_array_equal, assert_array_almost_equal
+from numpy.testing import (assert_allclose, assert_array_equal,
+                           assert_array_almost_equal)
 from transforms3d.testing import assert_raises
 
 
@@ -39,6 +40,15 @@ def test_zfdir_zmat_aff():
         S0 = tzs.zfdir2aff(factor, direct, origin)
         f2, d2, o2 = tzs.aff2zfdir(S0)
         assert_array_almost_equal(S0, tzs.zfdir2aff(f2, d2, o2))
+
+
+def test_zfdir2mat_integer_direction():
+    # A directional zoom must stretch its axis by exactly the given factor.
+    direction = np.array([300, 400, 0], dtype=np.int16)
+    matrix = tzs.zfdir2mat(2, direction)
+    assert_allclose(matrix @ direction, 2 * direction)
+    perpendicular = np.array([-400, 300, 0])
+    assert_allclose(matrix @ perpendicular, perpendicular)
 
 
 def test_striu():

@@ -41,7 +41,7 @@ def normalized_vector(vec):
     (3,)
     '''
     vec = np.asarray(vec).squeeze()
-    return vec / math.sqrt((vec**2).sum())
+    return vec / vector_norm(vec)
 
 
 def vector_norm(vec):
@@ -66,6 +66,9 @@ def vector_norm(vec):
     True
     '''
     vec = np.asarray(vec)
+    if vec.dtype.kind in "iu":
+        # The elementwise square can overflow before sum promotes the dtype.
+        vec = vec.astype(np.float64)
     return math.sqrt((vec**2).sum())
 
 
