@@ -75,6 +75,15 @@ def striu2mat(striu):
     return M
 
 
+def _shear_vectors(direction, normal):
+    direction = normalized_vector(direction)
+    normal = normalized_vector(normal)
+    # Test the angle, not a dot product that depends on the input lengths.
+    if abs(np.dot(normal, direction)) > 1e-5:
+        raise ValueError("direction, normal vectors not orthogonal")
+    return direction, normal
+
+
 def sadn2mat(angle, direction, normal):
     """Matrix for shear by `angle` along `direction` vector on shear plane.
 
@@ -111,10 +120,7 @@ def sadn2mat(angle, direction, normal):
     >>> np.allclose(1.0, np.linalg.det(S))
     True
     """
-    if abs(np.dot(normal, direction)) > 1e-5:
-        raise ValueError("direction, normal vectors not orthogonal")
-    normal = normalized_vector(normal)
-    direction = normalized_vector(direction)
+    direction, normal = _shear_vectors(direction, normal)
     angle = math.tan(angle)
     M = np.eye(3)
     M += angle * np.outer(direction, normal)
@@ -159,8 +165,7 @@ def sadn2aff(angle, direction, normal, point=None):
     True
     """
     M = np.eye(4)
-    normal = normalized_vector(normal)
-    direction = normalized_vector(direction)
+    direction, normal = _shear_vectors(direction, normal)
     angle = math.tan(angle)
     M[:3, :3] = np.eye(3) + angle * np.outer(direction, normal)
     if point is not None:
