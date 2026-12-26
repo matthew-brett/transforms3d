@@ -69,6 +69,27 @@ def test_striu():
         assert_raises(ValueError, tss.striu2mat, shears)
 
 
+def test_large_orthogonal_shear_vectors():
+    # (a + 1)(a - 1) - a**2 + 1 is exactly zero, but the first
+    # product is rounded if we form the dot product before normalization.
+    a = float(2 ** 27)
+    direct = np.array([a + 1, -a, 1])
+    normal = np.array([a - 1, a, 1])
+    angle = 0.4
+    expected = tss.sadn2mat(angle, direct / a, normal / a)
+    assert_array_almost_equal(tss.sadn2mat(angle, direct, normal), expected)
+
+
+def test_small_parallel_vectors_do_not_define_shear_plane():
+    direct = [0.001, 0, 0]
+    assert_raises(ValueError, tss.sadn2mat, 0.4, direct, direct)
+
+
+def test_affine_shear_rejects_nonorthogonal_vectors():
+    assert_raises(ValueError, tss.sadn2aff, 0.4, [1, 0, 0], [1, 1, 0],
+                  [0, 1, 2])
+
+
 def ref_mat2sadn(mat):
     # Original (unstable) implementation)
     mat = np.asarray(mat)
