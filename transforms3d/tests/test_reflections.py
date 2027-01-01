@@ -80,3 +80,11 @@ def test_rfnorm_round_trip():
         assert_almost_equal_sign(normal, n2)
         back_aff = rfnorm2aff(n2, p2)
         assert_array_almost_equal(rfaff, back_aff)
+
+
+def test_rt_reflect():
+    import numpy as np
+    import transforms3d.reflections as mod
+
+    m = mod.rfnorm2mat([0., 0., 1e200])
+    np.testing.assert_allclose(m, np.diag([1., 1., -1.]))
